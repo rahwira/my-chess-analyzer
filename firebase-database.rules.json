@@ -1,0 +1,36 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !newData.exists() && data.child('meta/hostUid').val() === auth.uid",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['createdAt', 'hostUid']) && newData.child('hostUid').val() === auth.uid",
+          "createdAt": { ".validate": "newData.isNumber()" },
+          "hostUid": { ".validate": "newData.isString()" },
+          "$other": { ".validate": false }
+        },
+        "presence": {
+          "$role": {
+            ".write": "auth != null && ($role === 'host' || $role === 'guest') && root.child('rooms').child($code).child('meta').exists()",
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          }
+        },
+        "msgs": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($code).child('meta').exists()",
+            ".validate": "newData.hasChildren(['from', 'm'])",
+            "from": { ".validate": "newData.val() === 'host' || newData.val() === 'guest'" },
+            "m": { ".validate": "newData.isString() && newData.val().length < 20000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
